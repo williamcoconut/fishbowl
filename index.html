@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fishbowl</title>
+<meta name="description" content="Online Fishbowl party game. Everyone plays on their own phone: join with a room code, write secret slips, then race the clock through describe, one-word and charades rounds.">
+<meta name="theme-color" content="#0a3d52">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a3d52;--deep:#062a3a;--sea:#14708f;--ink:#f2fbfd;--dim:#9cc9d4;--fish:#ff7a1a;--good:#3ddc84;--bad:#ff5d73}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg) radial-gradient(120% 60% at 50% 0%,#14708f 0%,transparent 70%) no-repeat;color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:560px;margin:0 auto;padding:14px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:44px;line-height:1.05;margin:0;font-weight:700}
+h2{font-size:30px;line-height:1.1;margin:0;font-weight:600}
+h3{font-size:19px;margin:0 0 8px;font-weight:600}
+p{margin:0}
+.dim{color:var(--dim)}
+.card{background:var(--deep);border-radius:20px;padding:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+button{font:inherit;font-weight:600;border:0;border-radius:16px;min-height:48px;padding:10px 18px;cursor:pointer;color:var(--ink);background:var(--sea);touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--fish);outline-offset:2px}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4}
+.big{width:100%;min-height:64px;font-size:22px}
+.go{background:var(--fish);color:#2a1100}
+.ok{background:var(--good);color:#04260f}
+.no{background:var(--bad);color:#3a0009}
+.ghost{background:transparent;border:2px solid var(--sea)}
+.sm{min-height:44px;padding:6px 14px;font-size:15px}
+input[type=text],input[type=number]{font:inherit;font-size:17px;width:100%;min-height:48px;border-radius:14px;border:2px solid var(--sea);background:#05202d;color:var(--ink);padding:8px 12px}
+.code-in{text-transform:uppercase;letter-spacing:4px;font-weight:600;text-align:center}
+label{display:block;font-size:15px;color:var(--dim);margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#05202d;border:2px solid var(--sea);border-radius:999px;min-height:44px;padding:6px 14px;font-weight:500;font-size:15px}
+.chip.on{background:var(--fish);border-color:var(--fish);color:#2a1100}
+.bowl{width:min(64vw,250px);margin:0 auto;display:block}
+.stack{display:grid;gap:10px}
+.word{font-size:clamp(34px,10vw,54px);line-height:1.08;font-weight:700;text-align:center;overflow-wrap:anywhere;background:var(--ink);color:#062a3a;border-radius:24px;padding:30px 18px;min-height:200px;display:grid;place-items:center;box-shadow:0 8px 0 #0004}
+.word.peek{font-size:28px;min-height:0;padding:18px;background:#05202d;color:var(--ink);box-shadow:none;border:2px dashed var(--sea)}
+.timer{height:18px;border-radius:9px;background:#05202d;overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--fish)}
+.clock{font-size:56px;font-weight:700;text-align:center;line-height:1}
+.clock.low{color:var(--bad)}
+.score{display:grid;gap:8px}
+.score div{display:flex;justify-content:space-between;align-items:center;background:#05202d;border-radius:14px;padding:10px 14px;font-size:20px}
+.score div.lead{outline:2px solid var(--fish)}
+.score b{font-size:26px}
+.review label{display:flex;align-items:center;gap:12px;background:#05202d;border-radius:14px;padding:10px 14px;margin:0;color:var(--ink);font-size:19px;min-height:52px}
+.review input{width:26px;height:26px;accent-color:var(--good)}
+.tag{display:inline-block;background:var(--fish);color:#2a1100;border-radius:999px;padding:3px 12px;font-weight:600;font-size:15px}
+.note{font-size:14px;color:var(--dim)}
+.code{font-size:48px;font-weight:700;letter-spacing:8px;text-align:center;line-height:1}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.team{background:#05202d;border-radius:16px;padding:12px;display:grid;gap:6px;align-content:start}
+.team.mine{outline:2px solid var(--fish)}
+.team ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.team li{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.x{min-height:32px;padding:0 10px;font-size:13px;background:transparent;color:var(--dim)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-right:6px}
+.dot.on{background:var(--good)}
+.big-msg{font-size:34px;font-weight:700;text-align:center;line-height:1.1;padding:30px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"><h1>Fishbowl</h1><p class="dim">Loading…</p></main>
+<script src="mqtt.min.js"></script>
+<script>
+{
+// =====================================================================
+// FISHBOWL ONLINE
+// How it works: one phone "hosts" the room and keeps the real game state.
+// Every phone (host included) talks through free public MQTT relays.
+// The host publishes the full state; other phones send small "actions".
+// We connect to TWO relays at once so a flaky one doesn't break the game.
+// =====================================================================
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const NS = 'fishbowl-wl-v1/'; // topic prefix so we don't collide with other apps
+
+const ROUNDS = {
+  describe: {name:'Describe it', rule:'Say anything except the words on the slip. No spelling, no "rhymes with".'},
+  oneword: {name:'One word', rule:'Give exactly ONE word as your clue. You can repeat it, but say nothing else.'},
+  charades: {name:'Charades', rule:'Act it out. No words, no sounds, no mouthing.'},
+  sounds: {name:'Sounds only', rule:'Only noises and sound effects. No real words, no gestures.'},
+  sheet: {name:'Under a sheet', rule:'Charades, but the clue-giver is under a blanket.'}
+};
+const WORDS = ['Taylor Swift','Pizza delivery','Sumo wrestler','Bubble wrap','The Eiffel Tower','Shrek','Ice bath','Gordon Ramsay','Spider-Man','Speed dating','Karaoke','Tuk-tuk','Elon Musk','Hangover','Mosquito','Beyoncé','Free Wi-Fi','Moonwalk','Darth Vader','Selfie stick','Gym bro','Avocado toast','Mr. Bean','Sunburn','Airport security','Harry Potter','Leg day','Ninja','Escalator','Brain freeze','Lady Gaga','Treadmill','Mukbang','Wedding crasher','Pikachu','Dad joke','The Titanic','Protein shake','Cristiano Ronaldo','Group chat','Flat tyre','Yoga','Barbie','Hot sauce','Bungee jump','Dinosaur','Mermaid','Self-checkout','Michael Jackson','Snoring','Influencer','Tooth fairy','Sushi','Zombie','Fire alarm','Oprah','Penguin','Muay Thai','Fake tan','Rollercoaster','Jet lag','Kim Kardashian','Lightsaber','Blind date','Vending machine','Usain Bolt','Hiccups','Instant noodles','Pirate','Dentist','Superman','Night market','Baby shark','Bitcoin','Mona Lisa','Tinder','Popcorn','The Rock','Wrong number','Sleepwalking','Kangaroo','Batman','Monday morning','Food coma','Elvis','Sneezing','Tattoo','Black Friday','Ghost','Uber driver','Beatboxing','Snowball fight','Shakira','Haunted house','Brunch','Garden gnome','Romeo and Juliet','Lost luggage','Bruce Lee','Yeti','Photobomb','Pickleball','Chopsticks','Mariah Carey','Scuba diving','Group project','Spicy noodle challenge','Pinocchio','Thunderstorm','Morning breath','Lionel Messi','Zip line','Unicorn','Bad haircut','Gandalf','TikTok dance'];
+const TEAM_NAMES = ['Team Goldfish','Team Shark','Team Octopus','Team Turtle'];
+
+// ---------- small helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('fb-' + k)); } catch(e) { return null; } }, set(k, v) { try { localStorage.setItem('fb-' + k, JSON.stringify(v)); } catch(e) {} } };
+const clean = (s, n = 40) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+// Each phone gets a permanent id so a refresh rejoins as the same player
+let ID = store.get('id'); if (!ID) { ID = rid(10); store.set('id', ID); }
+let myName = store.get('name') || '';
+let code = null;      // room code we're in
+let isHost = false;
+let H = null;         // authoritative state (host phone only)
+let S = null;         // latest state seen (everyone)
+let localEnd = 0;     // when the current turn ends, on THIS phone's clock
+let clients = [];     // MQTT connections
+let joinedAt = 0;
+
+// ---------- sound / vibration / screen-awake ----------
+let ac;
+const unlock = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch(e) {} };
+document.addEventListener('pointerdown', unlock, {once: false, passive: true});
+const beep = (f, d = .12, v = .2) => { try { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.type = 'square'; g.gain.value = v; o.connect(g); g.connect(ac.destination); o.start(); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.stop(ac.currentTime + d); } catch(e) {} };
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch(e) {} };
+let lock = null;
+const wake = async on => { try { if (on && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } else if (!on && lock) { lock.release(); lock = null; } } catch(e) {} };
+
+// ---------- networking ----------
+const topic = k => NS + code + '/' + k;
+function connect() {
+  disconnect();
+  clients = BROKERS.map(url => {
+    let c;
+    try { c = mqtt.connect(url, {clientId: 'fb_' + rid(8), clean: true, connectTimeout: 8000, reconnectPeriod: 2000, keepalive: 30}); }
+    catch(e) { return null; }
+    c.on('connect', () => {
+      c.subscribe(topic('s'), {qos: 1});
+      if (isHost) { c.subscribe(topic('a'), {qos: 1}); if (H) send('s', H, true, c); }
+      else hello();
+      render();
+    });
+    c.on('close', render);
+    c.on('message', (t, buf) => { let m; try { m = JSON.parse(buf.toString()); } catch(e) { return; } if (t.endsWith('/s')) onState(m); else if (isHost) onAction(m); });
+    return c;
+  }).filter(Boolean);
+}
+function disconnect() { clients.forEach(c => { try { c.end(true); } catch(e) {} }); clients = []; }
+const online = () => clients.some(c => c.connected);
+function send(k, obj, retain = false, only) {
+  const msg = JSON.stringify(obj);
+  for (const c of only ? [only] : clients) if (c.connected) c.publish(topic(k), msg, {qos: 1, retain});
+}
+
+// ---------- every phone: asking the host to do things ----------
+const seen = new Set();   // host: action ids already handled (we get each one twice, once per relay)
+function act(type, data = {}) {
+  const a = {...data, type, from: ID, aid: rid(8)};
+  if (isHost) onAction(a); else send('a', a);
+}
+function hello() { if (code && !isHost) act('hello', {name: myName}); }
+
+// When new state arrives, re-sync the turn clock using "ms left" so phone clocks don't need to match
+function onState(s) {
+  if (!s || s.code !== code) return;
+  if (S && s.v <= S.v && s.hid === S.hid) return; // old or duplicate copy
+  const prevTurn = S && S.turnId;
+  S = s;
+  localEnd = Date.now() + (s.left || 0);
+  if (s.phase === 'turn' && s.turnId !== prevTurn) { tick.beeped = 0; tick.buzzed = false; }
+  wake(s.phase === 'turn');
+  render();
+}
+// Players not in the room's list keep saying hello until the host adds them
+setInterval(() => { if (code && !isHost && online() && (!S || !S.players.some(p => p.id === ID))) hello(); }, 3000);
+
+// =====================================================================
+// HOST LOGIC (runs only on the host's phone)
+// =====================================================================
+function newHostState(c, keep) {
+  return {
+    code: c, hid: rid(6), v: 1, host: ID, phase: 'lobby',
+    secs: keep?.secs || 60, per: keep?.per || 3, rounds: keep?.rounds || ['describe','oneword','charades'],
+    teams: (keep?.teams || TEAM_NAMES.slice(0, 2).map(name => ({name}))).map(t => ({name: t.name, pts: 0, gi: 0})),
+    players: keep?.players?.map(p => ({...p, done: false})) || [{id: ID, name: myName, team: 0, done: false}],
+    slips: [], bowl: [], r: 0, t: 0, giver: null, cur: null, got: [], skips: 0, buzzer: null,
+    left: 0, paused: false, carry: 0, turnLen: 0, turnId: 0, endAt: 0
+  };
+}
+function publish() {
+  H.v++;
+  H.left = H.phase === 'turn' ? (H.paused ? H.left : Math.max(0, H.endAt - Date.now())) : H.left;
+  store.set('host', H);
+  send('s', H, true);
+  onState(JSON.parse(JSON.stringify(H)));
+}
+const membersOf = t => H.players.filter(p => p.team === t);
+const activeTeams = () => H.teams.map((_, i) => i).filter(i => membersOf(i).length);
+function nextTeam(t) { const a = activeTeams(); if (!a.length) return 0; const later = a.find(i => i > t); return later ?? a[0]; }
+function smallestTeam() { let best = 0; H.teams.forEach((_, i) => { if (membersOf(i).length < membersOf(best).length) best = i; }); return best; }
+function setReady() {
+  if (!membersOf(H.t).length) H.t = nextTeam(H.t);
+  const m = membersOf(H.t);
+  H.giver = m.length ? m[H.teams[H.t].gi % m.length].id : null;
+  H.phase = 'ready';
+}
+function draw(avoid) {
+  const pool = H.bowl.filter(i => i !== avoid), from = pool.length ? pool : H.bowl;
+  H.cur = from[Math.floor(Math.random() * from.length)];
+}
+function endTurn(timeUp) {
+  H.left = timeUp ? 0 : Math.max(0, H.endAt - Date.now());
+  H.buzzer = timeUp ? H.cur : null;
+  H.cur = null; H.phase = 'review';
+}
+function confirmTurn(tickedRaw) {
+  const all = [...H.got, ...(H.buzzer != null ? [H.buzzer] : [])];
+  const ticked = (tickedRaw || []).map(Number).filter(i => all.includes(i));
+  for (const i of all) if (!ticked.includes(i) && !H.bowl.includes(i)) H.bowl.push(i);
+  H.bowl = H.bowl.filter(i => !ticked.includes(i));
+  H.teams[H.t].pts += ticked.length;
+  H.buzzer = null; H.got = [];
+  if (!H.bowl.length) {
+    // Round over. Leftover time carries into the next round for the same giver (classic rule)
+    H.carry = H.left > 1500 ? H.left : 0;
+    if (!H.carry) { H.teams[H.t].gi++; H.t = nextTeam(H.t); }
+    H.phase = H.r + 1 < H.rounds.length ? 'roundEnd' : 'over';
+    H.left = 0;
+  } else {
+    H.teams[H.t].gi++; H.t = nextTeam(H.t);
+    setReady();
+  }
+}
+function onAction(a) {
+  if (!a || !a.type || !a.from || seen.has(a.aid)) return;
+  seen.add(a.aid);
+  const p = H.players.find(x => x.id === a.from);
+  const fromHost = a.from === ID, giver = a.from === H.giver;
+  switch (a.type) {
+    case 'hello': {
+      const name = clean(a.name, 20) || 'Player';
+      if ((H.kicked || []).includes(a.from)) return;
+      if (!p) H.players.push({id: a.from, name, team: smallestTeam(), done: false});
+      else if (p.name === name) return; // nothing changed, don't spam a new state
+      else p.name = name;
+      break;
+    }
+    case 'team': if (p && a.team >= 0 && a.team < H.teams.length && ['lobby','write'].includes(H.phase)) p.team = a.team; else return; break;
+    case 'slips': {
+      if (!p || H.phase !== 'write') return;
+      const list = (a.list || []).map(s => clean(s)).filter(Boolean).slice(0, H.per);
+      H.slips = H.slips.filter(s => s.by !== a.from).concat(list.map(text => ({text, by: a.from})));
+      p.done = list.length > 0;
+      break;
+    }
+    case 'start':
+      if (H.phase !== 'ready' || !(giver || fromHost)) return;
+      H.turnLen = H.carry || H.secs * 1000; H.carry = 0;
+      H.endAt = Date.now() + H.turnLen; H.paused = false;
+      H.got = []; H.skips = 0; H.turnId++;
+      draw(); H.phase = 'turn';
+      break;
+    case 'got':
+      if (H.phase !== 'turn' || !giver || H.paused || a.cur !== H.cur) return; // a.cur check stops double taps
+      H.got.push(H.cur); H.bowl = H.bowl.filter(x => x !== H.cur);
+      if (!H.bowl.length) endTurn(false); else draw();
+      break;
+    case 'skip':
+      if (H.phase !== 'turn' || !giver || H.paused || a.cur !== H.cur || H.bowl.length < 2) return;
+      H.skips++; draw(H.cur);
+      break;
+    case 'pause':
+      if (H.phase !== 'turn' || !(giver || fromHost)) return;
+      if (H.paused) { H.endAt = Date.now() + H.left; H.paused = false; }
+      else { H.left = Math.max(0, H.endAt - Date.now()); H.paused = true; }
+      break;
+    case 'confirm': if (H.phase !== 'review' || !(giver || fromHost)) return; confirmTurn(a.ticked); break;
+    default: {
+      // ----- host-only controls -----
+      if (!fromHost) return;
+      if (a.type === 'h:settings') {
+        if (a.secs >= 10 && a.secs <= 300) H.secs = Math.round(a.secs);
+        if (a.per >= 1 && a.per <= 10) H.per = Math.round(a.per);
+        if (a.teamName != null && H.teams[a.i]) H.teams[a.i].name = clean(a.teamName, 24) || H.teams[a.i].name;
+      }
+      else if (a.type === 'h:round') { const i = H.rounds.indexOf(a.k); if (i > -1) { if (H.rounds.length > 1) H.rounds.splice(i, 1); } else if (ROUNDS[a.k]) H.rounds.push(a.k); }
+      else if (a.type === 'h:addTeam' && H.teams.length < 4) H.teams.push({name: TEAM_NAMES[H.teams.length], pts: 0, gi: 0});
+      else if (a.type === 'h:rmTeam' && H.teams.length > 2) { H.teams.pop(); H.players.forEach(x => { if (x.team >= H.teams.length) x.team = 0; }); }
+      else if (a.type === 'h:shuffle') { const ps = shuffle([...H.players]); ps.forEach((x, i) => x.team = i % H.teams.length); }
+      else if (a.type === 'h:kick') { (H.kicked = H.kicked || []).push(a.id); H.players = H.players.filter(x => x.id !== a.id || x.id === ID); H.slips = H.slips.filter(s => s.by !== a.id); if (H.giver === a.id && H.phase === 'ready') setReady(); }
+      else if (a.type === 'h:write') { H.phase = 'write'; }
+      else if (a.type === 'h:lobby') { H.phase = 'lobby'; }
+      else if (a.type === 'h:random') { const have = new Set(H.slips.map(s => s.text.toLowerCase())); H.slips.push(...shuffle(WORDS.filter(w => !have.has(w.toLowerCase()))).slice(0, 10).map(text => ({text, by: 'bot'}))); }
+      else if (a.type === 'h:startGame') {
+        if (H.slips.length < 2 || activeTeams().length < 1) return;
+        H.teams.forEach(t => { t.pts = 0; t.gi = 0; });
+        H.r = 0; H.carry = 0; H.t = activeTeams()[0];
+        H.bowl = shuffle(H.slips.map((_, i) => i));
+        setReady();
+      }
+      else if (a.type === 'h:skipGiver' && H.phase === 'ready') { H.teams[H.t].gi++; setReady(); }
+      else if (a.type === 'h:nextRound' && H.phase === 'roundEnd') { H.r++; H.bowl = shuffle(H.slips.map((_, i) => i)); setReady(); }
+      else if (a.type === 'h:end') { H.phase = 'over'; }
+      else if (a.type === 'h:again') { onAction({type: 'h:startGame', from: ID, aid: rid(8)}); return; }
+      else if (a.type === 'h:newGame') { const v = H.v, hid = H.hid; H = newHostState(code, H); H.v = v; H.hid = hid; }
+      else return;
+    }
+  }
+  publish();
+}
+// Host heartbeat: ends turns on time and re-sends state now and then so everyone's clock stays in sync
+let lastPub = 0;
+setInterval(() => {
+  if (!isHost || !H) return;
+  if (H.phase === 'turn' && !H.paused && Date.now() >= H.endAt) { endTurn(true); publish(); lastPub = Date.now(); return; }
+  if (Date.now() - lastPub > (H.phase === 'turn' ? 4000 : 15000)) { publish(); lastPub = Date.now(); }
+}, 250);
+
+// =====================================================================
+// SCREENS
+// =====================================================================
+const COLS = ['#ffd84d','#ff9ec4','#8ee3a6','#ffffff','#9cc7ff','#ffb86b'];
+function bowlSVG(n) {
+  let slips = '';
+  for (let i = 0; i < Math.min(n, 40); i++) {
+    const a = (i * 137.5) % 360, rr = 18 + ((i * 53) % 60);
+    const x = 150 + Math.cos(a) * rr * 1.1, y = 238 - ((i * 29) % 46) - Math.abs(Math.sin(a)) * 14;
+    slips += `<rect x="${x - 13}" y="${y - 6}" width="26" height="12" rx="2" fill="${COLS[i % 6]}" transform="rotate(${(i * 47) % 70 - 35} ${x} ${y})"/>`;
+  }
+  return `<svg class="bowl" viewBox="0 0 300 300" role="img" aria-label="Fishbowl with ${n} slips">
+  <ellipse cx="150" cy="286" rx="90" ry="9" fill="#0005"/>
+  <path d="M95 52 Q40 95 40 175 Q40 278 150 278 Q260 278 260 175 Q260 95 205 52 Z" fill="#bfeef51a" stroke="#bfeef5" stroke-width="5"/>
+  <clipPath id="w"><path d="M95 52 Q40 95 40 175 Q40 278 150 278 Q260 278 260 175 Q260 95 205 52 Z"/></clipPath>
+  <g clip-path="url(#w)"><rect x="0" y="120" width="300" height="200" fill="#2aa9c955"/><path d="M0 120 Q40 110 80 120 T160 120 T240 120 T320 120" fill="none" stroke="#bfeef5" stroke-width="3" opacity=".7"/>${slips}
+  <g transform="translate(${n ? 175 : 140} 160)"><path d="M0 0 Q22 -18 44 0 Q22 18 0 0Z" fill="#ff7a1a"/><path d="M42 0 L60 -13 L56 0 L60 13Z" fill="#ff9a4a"/><circle cx="10" cy="-3" r="3.2" fill="#062a3a"/><path d="M20 -9 Q28 -20 34 -8" fill="#ff9a4a"/></g>
+  <circle cx="160" cy="138" r="4" fill="none" stroke="#bfeef5" stroke-width="2"/><circle cx="152" cy="124" r="2.5" fill="none" stroke="#bfeef5" stroke-width="2"/></g>
+  <ellipse cx="150" cy="52" rx="56" ry="9" fill="none" stroke="#bfeef5" stroke-width="5"/>
+  <path d="M70 120 Q60 160 70 200" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".35"/></svg>`;
+}
+const pName = id => esc(S.players.find(p => p.id === id)?.name || 'Someone');
+const meP = () => S?.players.find(p => p.id === ID);
+const iHost = () => S && S.host === ID;
+const scoreboard = () => {
+  const max = Math.max(...S.teams.map(t => t.pts));
+  return `<div class="score">${S.teams.map(t => `<div class="${t.pts === max && max > 0 ? 'lead' : ''}"><span>${esc(t.name)}</span><b>${t.pts}</b></div>`).join('')}</div>`;
+};
+const topBar = () => `<div class="top"><span><span class="dot ${online() ? 'on' : ''}"></span>${online() ? 'Room ' + esc(code) : 'Reconnecting…'}${meP() ? ' · ' + esc(meP().name) : ''}${iHost() ? ' (host)' : ''}</span><button class="x" data-a="leave">Leave</button></div>`;
+const roundCard = () => { const r = ROUNDS[S.rounds[S.r]]; return `<div class="card"><span class="tag">Round ${S.r + 1} of ${S.rounds.length}</span><h3 style="margin-top:8px">${esc(r.name)}</h3><p>${esc(r.rule)}</p></div>`; };
+
+const V = {};
+V.home = () => {
+  const hashCode = clean(location.hash.slice(1), 6).toUpperCase();
+  return `
+  <h1>Fishbowl</h1>
+  <p class="dim">The party game of describe it, one word and charades. Everyone plays on their own phone.</p>
+  ${bowlSVG(14)}
+  <div class="card stack">
+    <div><label for="name">Your name</label><input type="text" id="name" maxlength="20" autocomplete="nickname" value="${esc(myName)}" placeholder="e.g. Will"></div>
+    ${hashCode ? `<button class="big go" data-a="join" data-code="${esc(hashCode)}">Join room ${esc(hashCode)}</button>` : `
+    <div class="row"><input class="code-in grow" type="text" id="code" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="CODE" aria-label="Room code"><button class="go" data-a="join">Join</button></div>
+    <p class="note" style="text-align:center">or</p>
+    <button class="big ghost" data-a="host">Host a new game</button>`}
+  </div>
+  <p class="note" id="err"></p>`;
+};
+V.connecting = () => `${topBar()}<div class="big-msg">Joining ${esc(code)}…</div>${bowlSVG(5)}
+  ${Date.now() - joinedAt > 9000 ? `<p class="dim" style="text-align:center">Still waiting. Check the room code, and that the host still has the game open.</p>` : ''}`;
+
+V.lobby = () => {
+  const me = meP(), host = iHost();
+  const link = location.origin + location.pathname + '#' + code;
+  return `${topBar()}
+  <div class="card stack" style="text-align:center">
+    <p class="dim">Room code</p><div class="code">${esc(code)}</div>
+    <div class="row"><button class="grow sm" data-a="share" data-link="${esc(link)}">Share invite link</button><button class="grow sm ghost" data-a="copy" data-link="${esc(link)}">Copy link</button></div>
+  </div>
+  <h3>Pick your team <span class="note">(${S.players.length} players)</span></h3>
+  <div class="teams">${S.teams.map((t, i) => `<div class="team ${me && me.team === i ? 'mine' : ''}">
+    ${host ? `<input type="text" id="tn${i}" data-i="${i}" value="${esc(t.name)}" maxlength="24" aria-label="Team name">` : `<b>${esc(t.name)}</b>`}
+    <ul>${S.players.filter(p => p.team === i).map(p => `<li><span>${esc(p.name)}${p.id === ID ? ' (you)' : ''}</span>${host && p.id !== ID ? `<button class="x" data-a="kick" data-id="${esc(p.id)}" aria-label="Remove">✕</button>` : ''}</li>`).join('') || '<li class="note">nobody yet</li>'}</ul>
+    ${me && me.team !== i ? `<button class="sm" data-a="team" data-i="${i}">Join</button>` : ''}
+  </div>`).join('')}</div>
+  ${host ? `<div class="row"><button class="ghost sm grow" data-a="shuffle">Shuffle teams</button>${S.teams.length < 4 ? `<button class="ghost sm grow" data-a="addTeam">+ Team</button>` : ''}${S.teams.length > 2 ? `<button class="ghost sm grow" data-a="rmTeam">− Team</button>` : ''}</div>
+  <div class="card stack">
+    <h3>Rounds <span class="note">(in order, tap to toggle)</span></h3>
+    <div class="chips">${Object.entries(ROUNDS).map(([k, r]) => { const n = S.rounds.indexOf(k); return `<button class="chip ${n > -1 ? 'on' : ''}" data-a="round" data-k="${k}">${n > -1 ? n + 1 + '. ' : ''}${r.name}</button>`; }).join('')}</div>
+    <div class="row">
+      <div class="grow"><label for="secs">Seconds per turn</label><input type="number" id="secs" min="10" max="300" step="5" value="${S.secs}" inputmode="numeric"></div>
+      <div class="grow"><label for="per">Slips per player</label><input type="number" id="per" min="1" max="10" value="${S.per}" inputmode="numeric"></div>
+    </div>
+  </div>
+  <button class="big go" data-a="toWrite" ${S.players.length < 2 ? 'disabled' : ''}>Everyone's here, write slips</button>
+  ${S.players.length < 2 ? '<p class="note" style="text-align:center">Waiting for at least one more player to join.</p>' : ''}`
+  : `<p class="dim" style="text-align:center">Waiting for the host to start…</p>`}`;
+};
+
+V.write = () => {
+  const me = meP(), mine = S.slips.filter(s => s.by === ID), waiting = S.players.filter(p => !p.done);
+  return `${topBar()}
+  <h2>Write your slips</h2>
+  <p class="dim">Keep them secret. ${S.per} names, people, movies, phrases, anything your friends would know.</p>
+  ${me ? `<div class="card stack">
+    ${Array.from({length: S.per}, (_, i) => `<input type="text" id="s${i}" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Slip ${i + 1}" aria-label="Slip ${i + 1}" ${me.done && mine[i] ? `value="${esc(mine[i].text)}"` : ''}>`).join('')}
+    <button class="big ${me.done ? 'ghost' : 'go'}" data-a="slips">${me.done ? 'Update my slips' : 'Drop in the bowl'}</button>
+    ${me.done ? '<p class="note" style="text-align:center">✓ Yours are in. You can still edit them until the game starts.</p>' : ''}
+  </div>` : ''}
+  ${bowlSVG(S.slips.length)}
+  <p class="dim" style="text-align:center">${S.slips.length} slips in the bowl${waiting.length ? ` · waiting on ${waiting.map(p => esc(p.name)).join(', ')}` : ' · everyone is in!'}</p>
+  ${iHost() ? `<div class="row"><button class="ghost grow" data-a="random">+10 random slips</button><button class="ok grow" data-a="startGame" ${S.slips.length < 2 ? 'disabled' : ''}>Start the game</button></div>
+  <button class="x" data-a="toLobby">‹ Back to lobby</button>` : ''}`;
+};
+
+V.ready = () => {
+  const giving = S.giver === ID, gp = S.players.find(p => p.id === S.giver), gTeam = gp ? S.teams[gp.team].name : '';
+  const secs = Math.ceil((S.carry || S.secs * 1000) / 1000);
+  return `${topBar()}
+  ${roundCard()}
+  ${giving ? `<h2>You're giving clues!</h2><p class="dim">Your team (${esc(gTeam)}) guesses. Hit start when they're ready.</p>
+    ${S.carry ? `<p><span class="tag">Bonus: ${secs}s left over from last round</span></p>` : ''}
+    <button class="big go" data-a="start">Start ${secs}s turn</button>`
+  : `<h2>${pName(S.giver)} is up</h2><p class="dim">${esc(gTeam)} guesses${meP() && gp && meP().team === gp.team ? ' (that\'s you!)' : ''}. Waiting for ${pName(S.giver)} to start.</p>`}
+  ${bowlSVG(S.bowl.length)}
+  <p class="note" style="text-align:center">${S.bowl.length} slips left in this round</p>
+  ${scoreboard()}
+  ${iHost() ? `<div class="row"><button class="ghost sm grow" data-a="skipGiver">Skip ${pName(S.giver)}</button><button class="ghost sm grow" data-a="startFor">Start for them</button><button class="ghost sm grow" data-a="end">End game</button></div>` : ''}`;
+};
+
+V.turn = () => {
+  const giving = S.giver === ID, gp = S.players.find(p => p.id === S.giver), me = meP();
+  const guessing = me && gp && me.team === gp.team && !giving;
+  const clockHTML = `<div class="clock" id="clock"></div><div class="timer"><i id="bar"></i></div>`;
+  if (giving) return `
+  <div class="row"><span class="tag">${esc(S.teams[gp.team].name)}</span><span class="grow"></span><span class="note">${esc(ROUNDS[S.rounds[S.r]].name)} · ${S.bowl.length} in bowl</span></div>
+  ${clockHTML}
+  <div class="word">${S.paused ? '<span style="font-size:24px">Paused</span>' : esc(S.slips[S.cur]?.text)}</div>
+  <button class="big ok" data-a="got" ${S.paused ? 'disabled' : ''}>Got it ✓</button>
+  <div class="row"><button class="no grow" data-a="skip" ${S.paused || S.bowl.length < 2 ? 'disabled' : ''}>Skip</button><button class="ghost grow" data-a="pause">${S.paused ? 'Resume' : 'Pause'}</button></div>
+  <p class="note" style="text-align:center">Got ${S.got.length} this turn${S.skips ? ` · skipped ${S.skips}` : ''}</p>`;
+  return `${topBar()}
+  ${clockHTML}
+  ${guessing ? `<div class="big-msg">Guess!</div><p class="dim" style="text-align:center">${pName(S.giver)} is giving clues: ${esc(ROUNDS[S.rounds[S.r]].name)}</p>`
+    : `<p class="dim" style="text-align:center">${pName(S.giver)} is giving clues to ${esc(gp ? S.teams[gp.team].name : '')}. Keep quiet and watch for cheating:</p>
+       <div class="word peek">${S.paused ? 'Paused' : esc(S.slips[S.cur]?.text)}</div>`}
+  <p class="big-msg" style="padding:6px 0">${S.got.length} ✓</p>
+  ${iHost() ? `<button class="ghost sm" data-a="pause">${S.paused ? 'Resume' : 'Pause'}</button>` : ''}`;
+};
+
+V.review = () => {
+  const can = S.giver === ID || iHost();
+  const items = [...S.got.map(i => [i, true]), ...(S.buzzer != null ? [[S.buzzer, false]] : [])];
+  return `${topBar()}
+  <h2>${S.bowl.length === 0 && S.buzzer == null ? 'Bowl empty!' : "Time's up!"}</h2>
+  ${can ? `<p class="dim">${S.giver === ID ? 'Untick anything that didn\'t count' : `Waiting on ${pName(S.giver)}, or confirm for them. Untick anything that didn't count`}${S.buzzer != null ? ', and tick the last one if they shouted it at the buzzer' : ''}.</p>
+  <div class="review stack">
+    ${items.map(([i, on]) => `<label><input type="checkbox" id="g${i}" data-g="${i}" ${on ? 'checked' : ''}> ${esc(S.slips[i]?.text)}${on ? '' : ' <span class="note">(at the buzzer)</span>'}</label>`).join('')}
+    ${!items.length ? '<p class="note">Nothing guessed this turn.</p>' : ''}
+  </div>
+  <button class="big go" data-a="confirm">Confirm</button>`
+  : `<p class="dim">${pName(S.giver)} got ${S.got.length}. They're checking the slips…</p>${bowlSVG(S.bowl.length)}${scoreboard()}`}`;
+};
+
+V.roundEnd = () => {
+  const nr = ROUNDS[S.rounds[S.r + 1]];
+  return `${topBar()}
+  <span class="tag">Round ${S.r + 1} done</span>
+  <h2>Scores so far</h2>
+  ${scoreboard()}
+  <div class="card"><h3>Next: ${esc(nr.name)}</h3><p>${esc(nr.rule)}</p><p class="note" style="margin-top:8px">Same slips go back in the bowl. ${esc(S.teams[S.t].name)} starts${S.carry ? ` with ${Math.ceil(S.carry / 1000)}s left over` : ''}.</p></div>
+  ${bowlSVG(S.slips.length)}
+  ${iHost() ? `<button class="big go" data-a="nextRound">Refill the bowl</button>` : `<p class="dim" style="text-align:center">Waiting for the host to start the next round…</p>`}`;
+};
+
+V.over = () => {
+  const max = Math.max(...S.teams.map(t => t.pts)), win = S.teams.filter(t => t.pts === max);
+  return `${topBar()}
+  <h1>${win.length > 1 ? "It's a tie!" : esc(win[0].name) + ' win!'}</h1>
+  ${bowlSVG(0)}
+  ${scoreboard()}
+  ${iHost() ? `<button class="big go" data-a="again">Play again, same slips</button><button class="big ghost" data-a="newGame">New game, new slips</button>` : `<p class="dim" style="text-align:center">The host can start another game.</p>`}`;
+};
+
+// ---------- render without wiping what people are typing ----------
+let lastHTML = '';
+function render() {
+  const view = !code ? 'home' : !S ? 'connecting' : S.phase;
+  const html = V[view]();
+  if (html === lastHTML) return;
+  // remember typed values, ticks and focus, then restore them after re-drawing
+  const keep = {}, active = document.activeElement?.id, sel = [document.activeElement?.selectionStart, document.activeElement?.selectionEnd];
+  app.querySelectorAll('input[id]').forEach(el => keep[el.id] = el.type === 'checkbox' ? el.checked : el.value);
+  app.innerHTML = html; lastHTML = html;
+  for (const [id, v] of Object.entries(keep)) { const el = $(id); if (!el) continue; if (el.type === 'checkbox') el.checked = v; else el.value = v; }
+  if (active && $(active)) { const el = $(active); el.focus({preventScroll: true}); try { el.setSelectionRange(sel[0], sel[1]); } catch(e) {} }
+  tick();
+}
+
+// ---------- turn clock (updates numbers only, no re-render) ----------
+function tick() {
+  const clock = $('clock'), bar = $('bar');
+  if (!clock || !S || S.phase !== 'turn') return;
+  const left = S.paused ? S.left : Math.max(0, localEnd - Date.now());
+  const s = Math.ceil(left / 1000);
+  clock.textContent = s;
+  clock.className = 'clock' + (s <= 5 ? ' low' : '');
+  bar.style.width = (left / (S.turnLen || 1) * 100) + '%';
+  const giving = S.giver === ID;
+  if (giving && !S.paused && s <= 5 && s > 0 && s !== tick.beeped) { beep(660, .08, .12); tick.beeped = s; }
+  if (!S.paused && left <= 0 && !tick.buzzed) { tick.buzzed = true; if (giving) beep(180, .6, .3); buzz([300, 100, 300]); }
+}
+setInterval(tick, 200);
+
+// ---------- joining / hosting ----------
+function enter(c, asHost) {
+  code = c; isHost = asHost; S = null; joinedAt = Date.now();
+  history.replaceState(null, '', '#' + c);
+  if (asHost) { const saved = store.get('host'); H = saved && saved.code === c && saved.host === ID ? saved : newHostState(c); }
+  connect();
+  if (isHost) publish();
+  render();
+  setTimeout(render, 9500); // show the "still waiting" hint if nothing arrived
+}
+function leave() {
+  disconnect(); code = null; S = null; H = null; isHost = false; wake(false);
+  store.set('room', null);
+  history.replaceState(null, '', location.pathname);
+  render();
+}
+function readName() {
+  const v = clean($('name')?.value, 20);
+  if (!v) { $('err').textContent = 'Type your name first.'; $('name').focus(); return false; }
+  myName = v; store.set('name', v); return true;
+}
+
+// ---------- taps ----------
+const actions = {
+  host() { if (!readName()) return; const c = rid(5); store.set('room', {code: c, host: true}); store.set('host', null); enter(c, true); },
+  join(el) {
+    if (!readName()) return;
+    const c = clean(el.dataset.code || $('code').value, 5).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (c.length < 4) { $('err').textContent = 'Type the room code from the host\'s screen.'; return; }
+    const saved = store.get('host'); const asHost = !!(saved && saved.code === c && saved.host === ID);
+    store.set('room', {code: c, host: asHost}); enter(c, asHost);
+  },
+  leave() { if (iHost() && S.phase !== 'lobby' && S.phase !== 'over' && !window.__confirmLeave) { window.__confirmLeave = true; const b = document.querySelector('[data-a="leave"]'); if (b) b.textContent = 'Tap again: game stops for everyone'; setTimeout(() => window.__confirmLeave = false, 3000); return; } leave(); },
+  team(el) { act('team', {team: +el.dataset.i}); },
+  kick(el) { act('h:kick', {id: el.dataset.id}); },
+  shuffle() { act('h:shuffle'); }, addTeam() { act('h:addTeam'); }, rmTeam() { act('h:rmTeam'); },
+  round(el) { act('h:round', {k: el.dataset.k}); },
+  toWrite() { act('h:write'); }, toLobby() { act('h:lobby'); },
+  slips() {
+    const list = Array.from({length: S.per}, (_, i) => $('s' + i)?.value || '').map(s => clean(s)).filter(Boolean);
+    if (!list.length) { $('s0')?.focus(); return; }
+    act('slips', {list}); buzz(30); document.activeElement?.blur();
+  },
+  random() { act('h:random'); },
+  startGame() { act('h:startGame'); },
+  start() { unlock(); act('start'); },
+  startFor() { act('start'); },
+  skipGiver() { act('h:skipGiver'); },
+  end() { act('h:end'); },
+  got(el) { el.disabled = true; beep(1046, .08); buzz(25); act('got', {cur: S.cur}); setTimeout(() => { el.disabled = false; }, 1500); },
+  skip(el) { el.disabled = true; beep(300, .08); act('skip', {cur: S.cur}); setTimeout(() => { el.disabled = false; }, 1500); },
+  pause() { act('pause'); },
+  confirm() { act('confirm', {ticked: [...app.querySelectorAll('[data-g]')].filter(c => c.checked).map(c => +c.dataset.g)}); },
+  nextRound() { act('h:nextRound'); },
+  again() { act('h:again'); }, newGame() { act('h:newGame'); },
+  async share(el) { const url = el.dataset.link; try { if (navigator.share) await navigator.share({title: 'Fishbowl', text: 'Join my Fishbowl game: code ' + code, url}); else throw 0; } catch(e) { actions.copy(el); } },
+  async copy(el) { try { await navigator.clipboard.writeText(el.dataset.link); el.textContent = 'Copied!'; } catch(e) { el.textContent = el.dataset.link; } }
+};
+app.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]');
+  if (!el || el.disabled) return;
+  actions[el.dataset.a](el, e);
+});
+// Host setting inputs send when changed
+app.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'secs' || t.id === 'per') act('h:settings', {secs: +$('secs').value, per: +$('per').value});
+  else if (/^tn\d$/.test(t.id)) act('h:settings', {i: +t.dataset.i, teamName: t.value});
+});
+// Enter key: next slip box, then submit; on home screen, join
+app.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const id = e.target.id;
+  if (/^s\d+$/.test(id)) { e.preventDefault(); const next = $('s' + (+id.slice(1) + 1)); if (next) next.focus(); else actions.slips(); }
+  else if (id === 'code' || (id === 'name' && location.hash.length > 1)) { e.preventDefault(); actions.join(document.querySelector('[data-a="join"]')); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && code) { if (S?.phase === 'turn') wake(true); if (!online()) connect(); } });
+
+// ---------- start: rejoin the room we were in before a refresh ----------
+if (typeof mqtt === 'undefined') { app.innerHTML = '<h1>Fishbowl</h1><p>Couldn\'t load the game. Check your connection and refresh.</p>'; }
+else {
+  const last = store.get('room'), hashCode = location.hash.slice(1).toUpperCase();
+  if (last && myName && (!hashCode || hashCode === last.code)) enter(last.code, last.host);
+  else render();
+}
+}
+</script>
+</body>
+</html>
